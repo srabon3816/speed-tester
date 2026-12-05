@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speed Tester – Real-time WiFi Speed Test</title>
+<style>
+:root{--bg:#04060c;--panel:rgba(14,22,40,.55);--line:rgba(80,200,255,.18);--cyan:#22e6ff;--mag:#ff3cac;--vio:#7b5cff;--txt:#e6f4ff;--dim:#7f98b5}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--txt);font-family:Rajdhani,system-ui,sans-serif;font-size:18px;min-height:100vh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;background:
+ radial-gradient(600px 400px at 15% 10%,rgba(123,92,255,.22),transparent 70%),
+ radial-gradient(700px 500px at 90% 85%,rgba(34,230,255,.16),transparent 70%),
+ linear-gradient(var(--line) 1px,transparent 1px) 0 0/48px 48px,
+ linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/48px 48px;
+ -webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 85%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 85%);z-index:-1}
+main{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-family:Orbitron,sans-serif;font-weight:900;font-size:22px;letter-spacing:.08em}
+.logo b{color:var(--cyan);text-shadow:0 0 14px var(--cyan)}
+.net{color:var(--dim);font-size:16px;display:flex;gap:8px;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.dot.busy{animation:p 1s infinite}@keyframes p{50%{opacity:.25}}
+.hero{display:flex;flex-direction:column;align-items:center;margin:26px 0 8px;position:relative}
+.gauge{width:min(440px,92vw);position:relative}
+.gauge svg{width:100%;display:block;overflow:visible}
+.readout{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:6%}
+#big{font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(52px,14vw,86px);line-height:1;text-shadow:0 0 24px rgba(34,230,255,.6)}
+#unit{color:var(--dim);font-size:20px;margin-top:4px}
+#phase{margin-top:10px;font-family:Orbitron,sans-serif;font-size:13px;color:var(--cyan);min-height:18px}
+#go{margin-top:6px;font-family:Orbitron,sans-serif;font-weight:700;font-size:16px;color:#02121a;background:linear-gradient(90deg,var(--cyan),#7bf0ff);border:0;border-radius:999px;padding:16px 46px;cursor:pointer;box-shadow:0 0 28px rgba(34,230,255,.55);transition:transform .15s,box-shadow .15s}
+#go:hover{transform:scale(1.04);box-shadow:0 0 44px rgba(34,230,255,.85)}
+#go:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#go.stop{background:linear-gradient(90deg,var(--mag),#ff7ac8);color:#1a0210;box-shadow:0 0 28px rgba(255,60,172,.5)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:30px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;backdrop-filter:blur(8px);transition:border-color .3s,box-shadow .3s}
+.card.on{border-color:var(--cyan);box-shadow:0 0 22px rgba(34,230,255,.25)}
+.card.up.on{border-color:var(--mag);box-shadow:0 0 22px rgba(255,60,172,.25)}
+.card small{color:var(--dim);font-size:15px}
+.card .v{font-family:Orbitron,sans-serif;font-weight:700;font-size:26px;margin-top:6px}
+.card .v i{font-style:normal;font-size:13px;color:var(--dim);margin-left:4px;font-family:Rajdhani}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px;backdrop-filter:blur(8px)}
+.panel h2{font-family:Orbitron,sans-serif;font-weight:500;font-size:14px;color:var(--dim);margin-bottom:10px}
+canvas{width:100%;height:150px;display:block}
+.rate{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.rate div{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;color:var(--dim);transition:.3s}
+.rate div.ok{color:var(--txt);border-color:var(--cyan);box-shadow:inset 0 0 14px rgba(34,230,255,.18)}
+.rate b{display:block;font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{color:var(--dim);font-weight:500}
+#clear{background:none;border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:4px 12px;cursor:pointer;font:inherit;float:right}
+[hidden]{display:none!important}
+.mode{display:flex;gap:6px}.mode button{font:inherit;font-size:15px;color:var(--dim);background:none;border:1px solid var(--line);border-radius:999px;padding:5px 14px;cursor:pointer}.mode button.sel{color:#02121a;background:var(--cyan);border-color:var(--cyan)}
+.err{color:#ff7a9a;text-align:center;margin-top:10px;min-height:22px;max-width:640px;line-height:1.35}.err.info{color:var(--dim)}
+footer{text-align:center;color:var(--dim);font-size:14px;margin-top:26px}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 25%,rgba(34,230,255,.025) 45%,transparent 65%);background-size:240% 100%;animation:ambient 12s linear infinite;z-index:-1}
+@keyframes ambient{to{background-position:-240% 0}}
+main{position:relative}
+header{min-height:48px;padding:8px 12px;border:1px solid transparent;border-radius:16px}
+header:hover{border-color:var(--line);background:rgba(14,22,40,.28);box-shadow:0 12px 40px rgba(0,0,0,.16)}
+.logo{font-size:24px;position:relative}.logo b{filter:drop-shadow(0 0 10px rgba(34,230,255,.8))}
+.logo::after{content:"";display:inline-block;width:6px;height:6px;margin-left:7px;border-radius:50%;background:var(--mag);box-shadow:0 0 12px var(--mag);vertical-align:super;animation:logoPulse 2s ease-in-out infinite}
+@keyframes logoPulse{50%{transform:scale(.55);opacity:.55}}
+.net{padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:rgba(4,6,12,.35)}
+.dot{box-shadow:0 0 14px var(--cyan)}
+.hero{margin:18px 0 8px}
+.hero::before{content:"";position:absolute;top:42%;width:min(520px,88vw);height:220px;border-radius:50%;background:radial-gradient(ellipse,rgba(34,230,255,.1),rgba(123,92,255,.04) 48%,transparent 72%);filter:blur(12px);animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.08);opacity:.7}}
+.gauge{z-index:1;filter:drop-shadow(0 18px 34px rgba(0,0,0,.38))}
+#big{background:linear-gradient(180deg,#fff 10%,#aeefff 65%,#64bde3);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 18px rgba(34,230,255,.34))}
+#unit{letter-spacing:.12em;text-transform:uppercase}
+#phase{padding:5px 12px;border-radius:999px;border:1px solid rgba(34,230,255,.16);background:rgba(4,6,12,.42);box-shadow:inset 0 0 14px rgba(34,230,255,.05)}
+#go{min-width:190px;letter-spacing:.08em;position:relative;overflow:hidden}
+#go::after{content:"";position:absolute;inset:-20% 60% -20% -40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:shine 3.4s ease-in-out infinite}
+@keyframes shine{0%,65%{transform:translateX(-180%) skewX(-20deg)}100%{transform:translateX(300%) skewX(-20deg)}}
+.grid{margin-top:22px}
+.card{position:relative;overflow:hidden;min-height:104px;padding:18px 16px 16px 18px}
+.card::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(var(--cyan),transparent);opacity:.8}
+.card.up::before{background:linear-gradient(var(--mag),transparent)}
+.card::after{content:"";position:absolute;right:-18px;bottom:-28px;width:75px;height:75px;border-radius:50%;background:radial-gradient(circle,rgba(34,230,255,.12),transparent 70%)}
+.card.up::after{background:radial-gradient(circle,rgba(255,60,172,.13),transparent 70%)}
+.card small{letter-spacing:.08em;text-transform:uppercase}
+.card .v{font-size:30px;margin-top:10px}
+.card.on{transform:translateY(-3px)}
+.panel{position:relative;overflow:hidden}
+.panel::before{content:"";position:absolute;top:0;left:8%;width:84%;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:.28}
+.panel h2{letter-spacing:.06em;text-transform:uppercase}
+#rate div{position:relative;overflow:hidden}.rate div::after{content:"";position:absolute;left:12%;right:12%;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);transform:scaleX(0);transition:.35s}.rate div.ok::after{transform:scaleX(1)}
+.mode button{transition:.2s}.mode button:hover{border-color:var(--cyan);color:var(--txt)}
+canvas{border-radius:8px}
+@media(max-width:700px){.grid,.rate{grid-template-columns:repeat(2,1fr)}}
+:root{
+  --bg:#0b1220;--panel:#111c2c;--line:#25364b;--cyan:#69d5c2;--mag:#f0a36d;--vio:#7199ed;--txt:#edf3fa;--dim:#91a1b5;
+}
+body{background:var(--bg);font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.5}
+body::before{background:radial-gradient(850px 520px at 50% -12%,rgba(73,121,160,.17),transparent 72%),linear-gradient(rgba(141,166,190,.035) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,rgba(141,166,190,.035) 1px,transparent 1px) 0 0/56px 56px;-webkit-mask-image:linear-gradient(to bottom,#000,transparent 78%);mask-image:linear-gradient(to bottom,#000,transparent 78%)}
+body::after{display:none}
+main{max-width:920px;padding-top:30px}
+header{background:rgba(17,28,44,.78);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+header:hover{border-color:#344b63;background:rgba(20,33,51,.94);box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.logo{font-family:Inter,"Segoe UI",sans-serif;font-size:18px;font-weight:750;letter-spacing:.025em}
+.logo b{color:var(--cyan);text-shadow:none;filter:none}
+.logo::after{display:none}
+.net{background:transparent;border:0;padding:4px 0;font-size:14px}
+.dot{width:8px;height:8px;background:#67c9a7;box-shadow:0 0 0 4px rgba(103,201,167,.12)}
+.dot.busy{background:#e8bc66;box-shadow:0 0 0 4px rgba(232,188,102,.12)}
+.hero{margin:14px 0 2px}
+.hero::before{display:none}
+.gauge{filter:none}
+.gauge svg{max-width:400px;margin:auto}
+.gauge svg defs filter{display:none}
+.gauge svg #track{stroke:rgba(145,161,181,.18)}
+.gauge svg #ticks{stroke:rgba(145,161,181,.43)}
+.gauge svg #labels{fill:#91a1b5}
+#big{font-family:Inter,"Segoe UI",sans-serif;font-weight:650;font-size:clamp(54px,13vw,78px);letter-spacing:-.055em;background:none;color:var(--txt);-webkit-text-fill-color:var(--txt);filter:none}
+#unit{font-size:15px;letter-spacing:.1em;color:var(--dim)}
+#phase{font:600 12px Inter,"Segoe UI",sans-serif;letter-spacing:.04em;border:1px solid var(--line);background:#101a29;box-shadow:none;padding:4px 11px;color:var(--cyan)}
+#go{font:600 15px Inter,"Segoe UI",sans-serif;letter-spacing:0;border-radius:9px;padding:13px 28px;min-width:168px;background:var(--cyan);color:#08231f;box-shadow:0 6px 18px rgba(62,161,145,.16)}
+#go::after{display:none}
+#go:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(62,161,145,.24)}
+#go.stop{background:var(--mag);color:#2c1609;box-shadow:0 6px 18px rgba(220,139,82,.15)}
+.grid{gap:12px;margin-top:18px}
+.card{background:var(--panel);border-color:var(--line);border-radius:12px;backdrop-filter:none;min-height:102px;padding:15px 16px}
+.card::before,.card::after{display:none}
+.card.on{transform:none;border-color:var(--cyan);box-shadow:0 0 0 1px rgba(105,213,194,.13)}
+.card.up.on{border-color:var(--mag);box-shadow:0 0 0 1px rgba(240,163,109,.13)}
+.card small{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:13px;font-weight:550;letter-spacing:.01em;text-transform:none}
+.card small svg{width:17px;height:17px;color:var(--cyan);stroke:currentColor;flex:none}
+.card.up small svg{color:var(--mag)}
+.card .v{font:600 25px Inter,"Segoe UI",sans-serif;letter-spacing:-.03em;margin-top:9px}
+.card .v i{font:500 12px Inter,"Segoe UI",sans-serif;color:var(--dim)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:17px 18px;margin-top:12px;backdrop-filter:none}
+.panel::before{display:none}
+.panel h2{display:flex;align-items:center;gap:9px;font:600 13px Inter,"Segoe UI",sans-serif;letter-spacing:.015em;text-transform:none;color:#d9e3ed;margin-bottom:12px}
+.panel h2 svg{width:17px;height:17px;stroke:var(--cyan);flex:none}
+.rate{gap:8px}
+.rate div{border-color:var(--line);border-radius:9px;padding:12px 8px;font-size:13px}
+.rate div.ok{border-color:var(--cyan);box-shadow:inset 0 0 0 1px rgba(105,213,194,.12);color:var(--txt)}
+.rate div::after{display:none}
+.rate b{font-size:14px;font-weight:600;color:#dce6ef;margin-bottom:2px}
+canvas{border-radius:6px}
+table{font-size:14px}
+th,td{padding:10px 6px;border-color:var(--line)}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+#clear{font-size:13px;border-color:var(--line);border-radius:7px;padding:3px 10px;margin-left:auto}
+.mode button{font-size:13px;border-color:var(--line);border-radius:7px}
+.mode button.sel{background:var(--cyan);color:#08231f;border-color:var(--cyan)}
+.mode button:hover{border-color:var(--cyan);color:var(--txt)}
+.err{font-size:14px}
+footer{font-size:12px}
+@media(max-width:700px){main{padding:18px 14px 40px}.grid,.rate{grid-template-columns:repeat(2,1fr)}header{gap:8px}.logo{font-size:16px}.panel{padding:14px}}
+@media(prefers-reduced-motion:reduce){.dot.busy{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="logo">SPEED <b>TESTER</b></div>
+  <div class="mode" id="mode" hidden><button data-m="internet" class="sel">Internet</button><button data-m="local">WiFi to this PC</button></div>
+  <div class="net"><span class="dot" id="dot"></span><span id="netinfo">Checking connection…</span></div>
+</header>
+
+<section class="hero">
+  <div class="gauge">
+    <svg viewBox="0 0 400 300" aria-hidden="true">
+      <defs>
+        <linearGradient id="gr" x1="0" x2="1"><stop offset="0" stop-color="#7199ed"/><stop offset="1" stop-color="#69d5c2"/></linearGradient>
+        <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <g id="ticks" stroke="rgba(127,152,181,.5)" stroke-width="2"></g>
+      <path id="track" d="" fill="none" stroke="rgba(80,200,255,.12)" stroke-width="18" stroke-linecap="round"/>
+      <path id="arc" d="" fill="none" stroke="url(#gr)" stroke-width="16" stroke-linecap="round"/>
+      <g id="labels" fill="#7f98b5" font-family="Inter, Segoe UI, sans-serif" font-size="15" text-anchor="middle"></g>
+    </svg>
+    <div class="readout">
+      <div id="big">0</div>
+      <div id="unit">Mbps</div>
+      <div id="phase">Ready</div>
+    </div>
+  </div>
+  <button id="go">Start test</button>
+  <div class="err" id="err"></div>
+</section>
+
+<section class="grid">
+  <div class="card" id="cPing"><small><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Ping</small><div class="v"><span id="vPing">–</span><i>ms</i></div></div>
+  <div class="card" id="cJit"><small><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17h4l3-10 3 10h6"/><path d="m17 14 3 3-3 3"/></svg>Jitter</small><div class="v"><span id="vJit">–</span><i>ms</i></div></div>
+  <div class="card" id="cDown"><small><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>Download</small><div class="v"><span id="vDown">–</span><i>Mbps</i></div></div>
+  <div class="card up" id="cUp"><small><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M4 4h16"/></svg>Upload</small><div class="v"><span id="vUp">–</span><i>Mbps</i></div></div>
+</section>
+
+<section class="panel">
+  <h2><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-7"/></svg>Live throughput</h2>
+  <canvas id="chart" height="150"></canvas>
+</section>
+
+<section class="panel">
+  <h2><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>What your connection can handle</h2>
+  <div class="rate" id="rate">
+    <div data-n="5"><b>Video calls</b>5 Mbps</div>
+    <div data-n="25"><b>4K streaming</b>25 Mbps</div>
+    <div data-n="50"><b>Online gaming</b>50 Mbps · ping &lt; 60 ms</div>
+    <div data-n="100"><b>Big downloads</b>100 Mbps</div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>Test history <button id="clear">Clear</button></h2>
+  <table><thead><tr><th>Time</th><th>Ping</th><th>Down</th><th>Up</th></tr></thead><tbody id="hist"></tbody></table>
+</section>
+
+<footer>Measured against Cloudflare's global speed servers. Results depend on your device, WiFi signal and other traffic on your network.</footer>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const CF="https://speed.cloudflare.com";let SRV=CF,mode="internet";
+const SCALES=[10,25,50,100,250,500,1000,2500,5000];
+const CX=200,CY=170,R=130,A0=135,A1=405; // degrees, 270° sweep
+let running=false,abort=null,scale=SCALES[1],shown=0,target=0,series=[],color="#69d5c2";
+
+/* ---------- gauge ---------- */
+const pt=(a,r=R)=>[CX+r*Math.cos(a*Math.PI/180),CY+r*Math.sin(a*Math.PI/180)];
+function arcPath(a,b){const[s]=[pt(a)],e=pt(b);return `M${s[0]} ${s[1]} A${R} ${R} 0 ${b-a>180?1:0} 1 ${e[0]} ${e[1]}`}
+$("track").setAttribute("d",arcPath(A0,A1));
+function drawTicks(){
+  let t="",l="";
+  for(let i=0;i<=40;i++){const a=A0+(A1-A0)*i/40,big=i%10===0,p1=pt(a,big?100:106),p2=pt(a,114);
+    t+=`<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}"/>`}
+  for(let i=0;i<=4;i++){const a=A0+(A1-A0)*i/4,p=pt(a,84);
+    l+=`<text x="${p[0]}" y="${p[1]+5}">${Math.round(scale*i/4)}</text>`}
+  $("ticks").innerHTML=t;$("labels").innerHTML=l;
+}
+function setArc(v){
+  const f=Math.min(v/scale,1);
+  $("arc").setAttribute("d",f<=0.002?"":arcPath(A0,A0+(A1-A0)*Math.max(f,.004)));
+}
+function fit(v){const n=SCALES.find(s=>v<=s*.92)||SCALES[SCALES.length-1];if(n!==scale){scale=n;drawTicks()}}
+drawTicks();setArc(0);
+
+/* smooth animation loop: needle eases toward live value */
+function frame(){
+  shown+=(target-shown)*.12;if(Math.abs(target-shown)<.01)shown=target;
+  $("big").textContent=shown>=100?shown.toFixed(0):shown.toFixed(1);
+  setArc(shown);drawChart();requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- chart ---------- */
+const cv=$("chart"),ctx=cv.getContext("2d");
+function drawChart(){
+  const dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+  if(cv.width!==w*dpr||cv.height!==h*dpr){cv.width=w*dpr;cv.height=h*dpr}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle="rgba(145,161,181,.14)";ctx.lineWidth=1;
+  for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,h*i/4);ctx.lineTo(w,h*i/4);ctx.stroke()}
+  if(series.length<2)return;
+  const max=Math.max(...series.map(s=>s.v),1)*1.15,n=series.length;
+  const xy=(s,i)=>[i/(Math.max(n-1,1))*w,h-(s.v/max)*h*.92-4];
+  ctx.beginPath();series.forEach((s,i)=>{const[x,y]=xy(s,i);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+  ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();
+  const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,color+"55");g.addColorStop(1,color+"00");ctx.fillStyle=g;ctx.fill();
+  ctx.beginPath();series.forEach((s,i)=>{const[x,y]=xy(s,i);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+  ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.shadowColor=color;ctx.shadowBlur=5;ctx.stroke();ctx.shadowBlur=0;
+}
+
+/* ---------- helpers ---------- */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function setPhase(t,c,card){
+  $("phase").textContent=t;color=c;
+  document.querySelectorAll(".card").forEach(x=>x.classList.remove("on"));
+  if(card)$(card).classList.add("on");
+}
+function mbps(bytes,ms){return bytes*8/1e6/(ms/1000)}
+
+/* ---------- ping & jitter ---------- */
+async function pingTest(sig){
+  const t=[];
+  for(let i=0;i<12;i++){
+    if(sig.aborted)throw new Error("abort");
+    const s=performance.now();
+    await fetch(`${SRV}/__down?bytes=0&r=${Math.random()}`,{cache:"no-store",signal:sig});
+    const d=performance.now()-s;
+    if(i>0){t.push(d);$("vPing").textContent=Math.min(...t).toFixed(0);target=Math.min(d,999)/10}
+    await sleep(80);
+  }
+  const ping=Math.min(...t);
+  let j=0;for(let i=1;i<t.length;i++)j+=Math.abs(t[i]-t[i-1]);j/=t.length-1;
+  $("vPing").textContent=ping.toFixed(0);$("vJit").textContent=j.toFixed(1);
+  return{ping,jitter:j};
+}
+
+/* ---------- download (parallel streams, live) ---------- */
+async function downTest(sig,dur=10000,streams=6){
+  let total=0,go=true;const start=performance.now(),smp=[[start,0]];series=[];
+  const stop=setTimeout(()=>go=false,dur);
+  const worker=async()=>{
+    while(go&&!sig.aborted){
+      try{
+        const r=await fetch(`${SRV}/__down?bytes=50000000&r=${Math.random()}`,{cache:"no-store",signal:sig});
+        const rd=r.body.getReader();
+        while(go){const{done,value}=await rd.read();if(done)break;total+=value.length}
+        rd.cancel().catch(()=>{});
+      }catch(e){if(sig.aborted)return;if(!go)return;throw e}
+    }
+  };
+  const tick=setInterval(()=>{
+    const now=performance.now();smp.push([now,total]);
+    const ref=smp.find(p=>now-p[0]<=1200)||smp[0];
+    if(now-ref[0]>200){const v=mbps(total-ref[1],now-ref[0]);target=v;fit(v);series.push({v});$("vDown").textContent=v.toFixed(1)}
+  },150);
+  try{await Promise.all(Array.from({length:streams},worker))}
+  finally{clearTimeout(stop);clearInterval(tick)}
+  if(sig.aborted)throw new Error("abort");
+  const end=performance.now(),warm=smp.find(p=>p[0]-start>1500)||smp[0];
+  const final=mbps(total-warm[1],end-warm[0]);
+  target=final;fit(final);$("vDown").textContent=final.toFixed(1);return final;
+}
+
+/* ---------- upload (XHR progress events, live) ---------- */
+function makeBlob(mb){
+  const chunk=new Uint8Array(65536);crypto.getRandomValues(chunk);
+  return new Blob(Array(Math.ceil(mb*16)).fill(chunk));
+}
+async function upTest(sig,dur=8000,streams=4){
+  const blob=makeBlob(8);let total=0,go=true;const start=performance.now(),smp=[[start,0]];series=[];
+  const xhrs=new Set(),stop=setTimeout(()=>{go=false;xhrs.forEach(x=>x.abort())},dur);
+  const onAbort=()=>xhrs.forEach(x=>x.abort());sig.addEventListener("abort",onAbort);
+  const worker=async()=>{
+    while(go&&!sig.aborted){
+      await new Promise((res,rej)=>{
+        const x=new XMLHttpRequest();xhrs.add(x);let last=0;
+        x.open("POST",`${SRV}/__up?r=${Math.random()}`);
+        x.upload.onprogress=e=>{total+=e.loaded-last;last=e.loaded};
+        x.onload=()=>{xhrs.delete(x);res()};
+        x.onabort=()=>{xhrs.delete(x);res()};
+        x.onerror=()=>{xhrs.delete(x);go?rej(new Error("upload failed")):res()};
+        x.send(blob);
+      });
+    }
+  };
+  const tick=setInterval(()=>{
+    const now=performance.now();smp.push([now,total]);
+    const ref=smp.find(p=>now-p[0]<=1200)||smp[0];
+    if(now-ref[0]>200){const v=mbps(total-ref[1],now-ref[0]);target=v;fit(v);series.push({v});$("vUp").textContent=v.toFixed(1)}
+  },150);
+  try{await Promise.all(Array.from({length:streams},worker))}
+  finally{clearTimeout(stop);clearInterval(tick);sig.removeEventListener("abort",onAbort)}
+  if(sig.aborted)throw new Error("abort");
+  const end=performance.now(),warm=smp.find(p=>p[0]-start>1500)||smp[0];
+  const final=mbps(total-warm[1],end-warm[0]);
+  target=final;fit(final);$("vUp").textContent=final.toFixed(1);return final;
+}
+
+/* ---------- history ---------- */
+function loadHist(){try{return JSON.parse(localStorage.getItem("netpulse")||"[]")}catch(e){return[]}}
+function saveHist(r){try{const h=loadHist();h.unshift(r);localStorage.setItem("netpulse",JSON.stringify(h.slice(0,10)))}catch(e){}renderHist()}
+function renderHist(){
+  const h=loadHist();
+  $("hist").innerHTML=h.length?h.map(r=>`<tr><td>${new Date(r.t).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}</td><td>${r.ping.toFixed(0)} ms</td><td>${r.down.toFixed(1)} Mbps</td><td>${r.up==null?"–":r.up.toFixed(1)+" Mbps"}</td></tr>`).join("")
+   :`<tr><td colspan="4" style="color:var(--dim)">No tests yet. Press Start test to run your first one.</td></tr>`;
+}
+$("clear").onclick=()=>{try{localStorage.removeItem("netpulse")}catch(e){}renderHist()};
+renderHist();
+
+function rate(down,ping){
+  document.querySelectorAll("#rate div").forEach(d=>{
+    const n=+d.dataset.n;d.classList.toggle("ok",down>=n&&(n!==50||ping<60));
+  });
+}
+
+/* ---------- main flow ---------- */
+async function run(){
+  running=true;abort=new AbortController();const sig=abort.signal;
+  $("err").className="err";$("go").textContent="Stop";$("go").classList.add("stop");$("dot").classList.add("busy");$("err").textContent="";
+  ["vPing","vJit","vDown","vUp"].forEach(i=>$(i).textContent="–");
+  document.querySelectorAll("#rate div").forEach(d=>d.classList.remove("ok"));
+  shown=0;target=0;scale=SCALES[1];drawTicks();series=[];
+  try{
+    setPhase("Measuring latency","#e8bc66","cPing");$("unit").textContent="ms ÷ 10";
+    const{ping,jitter}=await pingTest(sig);
+    $("unit").textContent="Mbps";target=0;shown=0;series=[];
+    setPhase("Testing download","#69d5c2","cDown");
+    const down=await downTest(sig);
+    target=0;await sleep(600);series=[];scale=SCALES[1];drawTicks();
+    setPhase("Testing upload","#f0a36d","cUp");
+    let up=null;
+    try{up=await upTest(sig)}catch(e){if(sig.aborted)throw e;$("vUp").textContent="n/a";$("err").className="err";$("err").textContent="Upload test was blocked by the network. Download results are still valid."}
+    setPhase("Complete","#69d5c2");
+    target=down;fit(down);series=[];
+    rate(down,ping);saveHist({t:Date.now(),ping,jitter,down,up});
+  }catch(e){
+    if(sig.aborted){setPhase("Stopped","#91a1b5");target=0}
+    else{setPhase("Failed","#e88787");target=0;const why=(e&&e.message)||"unknown error";
+      $("err").className="err";
+      $("err").textContent=mode==="local"?`Could not reach the local server (${why}). Make sure server.py is still running.`
+       :`Could not reach the speed servers (${why}). 1) Save the file and open it directly in Chrome or Edge, not inside a preview window. 2) Check your internet and turn off any VPN or firewall blocking speed.cloudflare.com. 3) Or run start.bat and use the "WiFi to this PC" mode.`}
+  }finally{
+    running=false;$("go").textContent="Run again";$("go").classList.remove("stop");$("dot").classList.remove("busy");
+    document.querySelectorAll(".card").forEach(x=>x.classList.remove("on"));
+  }
+}
+$("go").onclick=()=>running?abort.abort():run();
+
+/* ---------- local server mode ---------- */
+function setMode(m){
+  if(running)return;mode=m;SRV=m==="local"?location.origin:CF;
+  document.querySelectorAll("#mode button").forEach(b=>b.classList.toggle("sel",b.dataset.m===m));
+  $("err").className="err info";
+  $("err").textContent=m==="local"?"Measures the WiFi link between this device and the PC running server.py. For your phone's WiFi, open the Network address printed in the server window on your phone.":"";
+}
+$("mode").onclick=e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.m)};
+if(/^https?:$/.test(location.protocol)){
+  fetch(location.origin+"/__down?bytes=0",{cache:"no-store"}).then(r=>{if(r.ok)$("mode").hidden=false}).catch(()=>{});
+}
+
+/* ---------- connection info ---------- */
+function netinfo(){
+  const c=navigator.connection;
+  $("netinfo").textContent=navigator.onLine?("Online"+(c&&c.effectiveType?" · "+c.effectiveType.toUpperCase()+" class":"")):"Offline";
+}
+addEventListener("online",netinfo);addEventListener("offline",netinfo);netinfo();
+</script>
+</body>
+</html>
