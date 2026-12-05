@@ -25,6 +25,7 @@ class SpeedTestHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "*")
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Speed-Test-Server", "local")
 
     def _send_page(self, include_body):
         page = PAGE_PATH.read_bytes()
