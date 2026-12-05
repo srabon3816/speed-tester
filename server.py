@@ -11,6 +11,7 @@ from pathlib import Path
 
 
 PAGE_PATH = Path(__file__).with_name("index.html")
+CONFIG_PATH = Path(__file__).with_name("supabase-config.js")
 DOWNLOAD_CHUNK = os.urandom(65_536)
 PORTS = range(8000, 8011)
 
@@ -37,10 +38,22 @@ class SpeedTestHandler(BaseHTTPRequestHandler):
         if include_body:
             self.wfile.write(page)
 
+    def _send_config(self, include_body):
+        config = CONFIG_PATH.read_bytes()
+        self.send_response(200)
+        self._add_response_headers()
+        self.send_header("Content-Type", "application/javascript; charset=utf-8")
+        self.send_header("Content-Length", str(len(config)))
+        self.end_headers()
+        if include_body:
+            self.wfile.write(config)
+
     def do_HEAD(self):
         path = urlparse(self.path).path
         if path in ("/", "/index.html", "/wifi-speed-test.html"):
             self._send_page(include_body=False)
+        elif path == "/supabase-config.js":
+            self._send_config(include_body=False)
         else:
             self.send_response(404)
             self._add_response_headers()
@@ -58,6 +71,8 @@ class SpeedTestHandler(BaseHTTPRequestHandler):
         try:
             if request.path in ("/", "/index.html", "/wifi-speed-test.html"):
                 self._send_page(include_body=True)
+            elif request.path == "/supabase-config.js":
+                self._send_config(include_body=True)
             elif request.path == "/__down":
                 byte_count = int(parse_qs(request.query).get("bytes", ["0"])[0])
                 self.send_response(200)
