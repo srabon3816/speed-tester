@@ -150,30 +150,7 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.05em}
 footer{font-size:12px}
 @media(max-width:700px){main{padding:18px 14px 40px}.grid,.rate{grid-template-columns:repeat(2,1fr)}header{gap:8px}.logo{font-size:16px}.panel{padding:14px}}
 @media(prefers-reduced-motion:reduce){.dot.busy{animation:none}*{transition:none!important}}
-.account{display:flex;align-items:center;gap:8px;margin-left:auto}
-.account button,.auth-card button,.admin-more{font:600 13px Inter,"Segoe UI",sans-serif;border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:var(--txt);background:#172437;cursor:pointer}
-.account button:hover,.auth-card button:hover,.admin-more:hover{border-color:var(--cyan)}
-.account #accountBtn{background:var(--cyan);border-color:var(--cyan);color:#08231f}
-#accountLabel{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim);font-size:13px}
-.account button:disabled,.auth-card button:disabled{opacity:.55;cursor:not-allowed}
-.auth-backdrop{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:18px;background:rgba(2,7,13,.78);backdrop-filter:blur(5px)}
-.auth-card{width:min(100%,420px);padding:22px;background:#111c2c;border:1px solid #344b63;border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,.45)}
-.auth-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-.auth-heading h2{font:650 18px Inter,"Segoe UI",sans-serif;color:var(--txt)}
-.auth-card form{display:grid;gap:10px}
-.auth-card label{display:grid;gap:5px;color:var(--dim);font-size:13px}
-.auth-card input{width:100%;border:1px solid var(--line);border-radius:7px;padding:10px;background:#0b1220;color:var(--txt);font:15px Inter,"Segoe UI",sans-serif}
-.auth-card input:focus{outline:2px solid var(--cyan);outline-offset:1px}
-.auth-card form button[type=submit]{margin-top:4px;background:var(--cyan);border-color:var(--cyan);color:#08231f}
-.auth-links{display:flex;gap:10px;justify-content:space-between;margin-top:12px}
-.auth-links button{background:transparent;padding:5px 0;border:0;color:var(--cyan);text-decoration:underline}
-.auth-message{min-height:20px;margin-top:12px;color:var(--dim);font-size:13px;line-height:1.45}
-.auth-message.error{color:#ff9aa8}
-#adminPanel table{min-width:560px}
-.table-scroll{overflow-x:auto}
-.admin-more{margin-top:10px}
 .privacy-note{color:var(--dim);font-size:12px;margin-top:12px;line-height:1.5}
-@media(max-width:700px){.account{width:100%;margin-left:0;justify-content:flex-end}.auth-card{padding:18px}.account #accountLabel{max-width:130px}}
 </style>
 </head>
 <body>
@@ -182,11 +159,6 @@ footer{font-size:12px}
   <div class="logo">SPEED <b>TESTER</b></div>
   <div class="mode" id="mode" hidden><button data-m="internet" class="sel">Internet</button><button data-m="local">WiFi to this PC</button></div>
   <div class="net"><span class="dot" id="dot"></span><span id="netinfo">Checking connection…</span></div>
-  <div class="account">
-    <span id="accountLabel" hidden></span>
-    <button id="accountBtn" type="button">Sign in</button>
-    <button id="signOutBtn" type="button" hidden>Sign out</button>
-  </div>
 </header>
 
 <section class="hero">
@@ -236,56 +208,8 @@ footer{font-size:12px}
 <section class="panel">
   <h2><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>Test history <button id="clear">Clear</button></h2>
   <table><thead><tr><th>Time</th><th>Ping</th><th>Down</th><th>Up</th></tr></thead><tbody id="hist"></tbody></table>
-  <p class="privacy-note">Only you and the site administrator can view your account history. Unsigned tests are not saved.</p>
+  <p class="privacy-note" id="historyPrivacy">History is saved in this browser. No account is needed to run a test.</p>
 </section>
-
-<section class="panel" id="adminPanel" hidden>
-  <h2>Administrator · registered accounts</h2>
-  <p id="adminMessage" class="privacy-note" aria-live="polite"></p>
-  <div class="table-scroll">
-    <table><thead><tr><th>Name</th><th>Email</th><th>Joined</th></tr></thead><tbody id="adminUsers"></tbody></table>
-  </div>
-  <button id="moreUsers" class="admin-more" type="button" hidden>Load more accounts</button>
-  <h2 style="margin-top:20px">All test results</h2>
-  <div class="table-scroll">
-    <table><thead><tr><th>User</th><th>Time</th><th>Ping</th><th>Down</th><th>Up</th><th>Mode</th></tr></thead><tbody id="adminHistory"></tbody></table>
-  </div>
-  <button id="moreHistory" class="admin-more" type="button" hidden>Load more results</button>
-</section>
-
-<div class="auth-backdrop" id="authBackdrop" hidden>
-  <section class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-    <div class="auth-heading">
-      <h2 id="authTitle">Sign in to Speed Tester</h2>
-      <button id="authClose" type="button" aria-label="Close">Close</button>
-    </div>
-    <form id="loginForm">
-      <label>Email<input id="loginEmail" type="email" autocomplete="email" required maxlength="254"></label>
-      <label>Password<input id="loginPassword" type="password" autocomplete="current-password" required></label>
-      <button type="submit">Sign in</button>
-    </form>
-    <form id="registerForm" hidden>
-      <label>Name<input id="registerName" type="text" autocomplete="name" required minlength="1" maxlength="80"></label>
-      <label>Email<input id="registerEmail" type="email" autocomplete="email" required maxlength="254"></label>
-      <label>Password<input id="registerPassword" type="password" autocomplete="new-password" required minlength="8"></label>
-      <button type="submit">Create account</button>
-      <p class="privacy-note">Your name, email and test results are stored for your account. The site administrator can view all registered profiles and results.</p>
-    </form>
-    <form id="resetForm" hidden>
-      <label>Email<input id="resetEmail" type="email" autocomplete="email" required maxlength="254"></label>
-      <button type="submit">Send password reset link</button>
-    </form>
-    <form id="recoverForm" hidden>
-      <label>New password<input id="recoverPassword" type="password" autocomplete="new-password" required minlength="8"></label>
-      <button type="submit">Save new password</button>
-    </form>
-    <div class="auth-links">
-      <button id="authModeToggle" type="button">Create an account</button>
-      <button id="forgotPassword" type="button">Forgot password?</button>
-    </div>
-    <p class="auth-message" id="authMessage" aria-live="polite"></p>
-  </section>
-</div>
 
 <footer>Measured against Cloudflare's global speed servers. Results depend on your device, WiFi signal and other traffic on your network.</footer>
 </main>
@@ -296,9 +220,9 @@ footer{font-size:12px}
 const $=id=>document.getElementById(id);
 const CF="https://speed.cloudflare.com";let SRV=CF,mode="internet";
 const SUPABASE_CONFIG=window.SPEED_TEST_CONFIG||{};
-let supabaseClient=null,supabaseConfigError="",currentUser=null,isAdminUser=false,historyRows=[];
+let supabaseClient=null,supabaseConfigError="",anonymousUser=null,historyRows=[];
 if(window.supabase&&SUPABASE_CONFIG.supabaseUrl&&SUPABASE_CONFIG.supabaseAnonKey){
-  try{supabaseClient=window.supabase.createClient(SUPABASE_CONFIG.supabaseUrl,SUPABASE_CONFIG.supabaseAnonKey)}
+  try{supabaseClient=window.supabase.createClient(SUPABASE_CONFIG.supabaseUrl,SUPABASE_CONFIG.supabaseAnonKey,{auth:{storageKey:"speed-tester-anonymous-auth"}})}
   catch(e){supabaseConfigError=e.message||"Invalid Supabase configuration"}
 }else if(!window.supabase){
   supabaseConfigError="The account library could not load. Check the connection and reload.";
@@ -459,48 +383,67 @@ function displayNumber(value,digits){
   const number=Number(value);
   return Number.isFinite(number)?number.toFixed(digits):"—";
 }
+function readLocalHistory(){
+  const saved=localStorage.getItem("netpulse");
+  if(!saved)return [];
+  const history=JSON.parse(saved);
+  if(!Array.isArray(history))throw new Error("Saved browser history has an invalid format.");
+  return history.slice(0,10);
+}
 function renderHist(){
   const body=$("hist");
   body.replaceChildren();
-  $("clear").disabled=!currentUser||historyRows.length===0;
-  if(!supabaseClient){
-    emptyTable(body,"Cloud history is not configured yet.",4);
-    return;
-  }
-  if(!currentUser){
-    emptyTable(body,"Sign in to save and view your private history. Unsigned tests are not saved.",4);
-    return;
-  }
+  $("clear").disabled=historyRows.length===0;
   if(!historyRows.length){
-    emptyTable(body,"No saved tests yet. Run a test while signed in to save it.",4);
+    emptyTable(body,"No saved tests yet. Press Start test to run your first one.",4);
     return;
   }
   historyRows.forEach(result=>{
     const row=document.createElement("tr");
-    tableCell(row,displayTime(result.tested_at));
-    tableCell(row,`${displayNumber(result.ping_ms,0)} ms`);
-    tableCell(row,`${displayNumber(result.download_mbps,1)} Mbps`);
-    tableCell(row,result.upload_mbps==null?"—":`${displayNumber(result.upload_mbps,1)} Mbps`);
+    const time=result.tested_at||result.t;
+    const ping=result.ping_ms==null?result.ping:result.ping_ms;
+    const down=result.download_mbps==null?result.down:result.download_mbps;
+    const up=result.upload_mbps==null?result.up:result.upload_mbps;
+    tableCell(row,displayTime(time));
+    tableCell(row,`${displayNumber(ping,0)} ms`);
+    tableCell(row,`${displayNumber(down,1)} Mbps`);
+    tableCell(row,up==null?"—":`${displayNumber(up,1)} Mbps`);
     body.appendChild(row);
   });
 }
 async function loadHistory(){
-  if(!supabaseClient||!currentUser){historyRows=[];renderHist();return}
+  if(!supabaseClient){
+    historyRows=readLocalHistory();
+    $("historyPrivacy").textContent="History is saved only in this browser. No account is needed to run a test.";
+    renderHist();
+    return;
+  }
+  if(!anonymousUser){
+    historyRows=[];
+    $("historyPrivacy").textContent="Cloud history is temporarily unavailable; speed tests still work.";
+    renderHist();
+    return;
+  }
   const{data,error}=await supabaseClient.from("speed_tester_history")
     .select("id,tested_at,ping_ms,jitter_ms,download_mbps,upload_mbps,mode")
     .order("tested_at",{ascending:false}).limit(10);
   if(error)throw error;
   historyRows=data||[];
+  $("historyPrivacy").textContent="No login needed. This browser can view its own history; the site owner can view all cloud results.";
   renderHist();
 }
 async function saveHist(result){
-  if(!supabaseClient||!currentUser){
-    $("err").className="err info";
-    $("err").textContent="Test complete. Sign in to save results to a private account.";
+  if(!supabaseClient){
+    const history=readLocalHistory();
+    history.unshift({t:Date.now(),ping:result.ping,jitter:result.jitter,down:result.down,up:result.up});
+    localStorage.setItem("netpulse",JSON.stringify(history.slice(0,10)));
+    historyRows=history.slice(0,10);
+    renderHist();
     return;
   }
+  if(!anonymousUser)throw new Error("Cloud history is unavailable. The speed test completed, but this result was not saved.");
   const{error}=await supabaseClient.from("speed_tester_history").insert({
-    user_id:currentUser.id,
+    user_id:anonymousUser.id,
     ping_ms:result.ping,
     jitter_ms:result.jitter,
     download_mbps:result.down,
@@ -511,233 +454,50 @@ async function saveHist(result){
   await loadHistory();
 }
 
-/* ---------- account and administrator views ---------- */
-let sessionRevision=0,adminUserOffset=0,adminHistoryOffset=0;
-const ADMIN_PAGE_SIZE=100;
-function authMessage(message,isError=false){
-  const node=$("authMessage");
-  node.textContent=message||"";
-  node.classList.toggle("error",Boolean(isError));
-}
-function showAuthView(view){
-  $("loginForm").hidden=view!=="login";
-  $("registerForm").hidden=view!=="register";
-  $("resetForm").hidden=view!=="reset";
-  $("recoverForm").hidden=view!=="recover";
-  $("authTitle").textContent=view==="register"?"Create a Speed Tester account":view==="reset"?"Reset your password":view==="recover"?"Choose a new password":"Sign in to Speed Tester";
-  $("authModeToggle").hidden=view==="reset"||view==="recover";
-  $("forgotPassword").hidden=view!=="login";
-  $("authModeToggle").textContent=view==="register"?"Already have an account? Sign in":"Create an account";
-  authMessage("");
-}
-function openAuth(view="login"){
-  $("authBackdrop").hidden=false;
-  showAuthView(view);
-  if(!supabaseClient){
-    $("loginForm").hidden=true;$("registerForm").hidden=true;$("resetForm").hidden=true;
-    $("authModeToggle").hidden=true;$("forgotPassword").hidden=true;
-    authMessage(supabaseConfigError||"The site owner has not connected the account service yet.",true);
-  }
-}
-function closeAuth(){
-  $("authBackdrop").hidden=true;
-  authMessage("");
-}
-function reportAccountError(error){
+function reportHistoryError(error){
   const message=error&&error.message?error.message:"Unexpected account service error.";
   $("err").className="err";
   $("err").textContent=message;
-  if(!$("authBackdrop").hidden)authMessage(message,true);
-}
-function setAdminMessage(message,isError=false){
-  const node=$("adminMessage");
-  node.textContent=message||"";
-  node.classList.toggle("error",Boolean(isError));
-}
-function appendAdminEmpty(body,message,columns){
-  emptyTable(body,message,columns);
-}
-async function loadAdminUsers(reset=false){
-  if(!isAdminUser)return;
-  const body=$("adminUsers");
-  if(reset){adminUserOffset=0;body.replaceChildren()}
-  const{data,error}=await supabaseClient.from("speed_tester_profiles")
-    .select("user_id,email,display_name,created_at")
-    .order("created_at",{ascending:false})
-    .range(adminUserOffset,adminUserOffset+ADMIN_PAGE_SIZE-1);
-  if(error)throw error;
-  if(reset&&!data.length)appendAdminEmpty(body,"No registered accounts.",3);
-  data.forEach(user=>{
-    const row=document.createElement("tr");
-    tableCell(row,user.display_name);tableCell(row,user.email);tableCell(row,displayTime(user.created_at));
-    body.appendChild(row);
-  });
-  adminUserOffset+=data.length;
-  $("moreUsers").hidden=data.length<ADMIN_PAGE_SIZE;
-}
-async function loadAdminHistory(reset=false){
-  if(!isAdminUser)return;
-  const body=$("adminHistory");
-  if(reset){adminHistoryOffset=0;body.replaceChildren()}
-  const{data,error}=await supabaseClient.from("speed_tester_history")
-    .select("id,user_id,tested_at,ping_ms,download_mbps,upload_mbps,mode,speed_tester_profiles!speed_tester_history_user_id_fkey(email,display_name)")
-    .order("tested_at",{ascending:false})
-    .range(adminHistoryOffset,adminHistoryOffset+ADMIN_PAGE_SIZE-1);
-  if(error)throw error;
-  if(reset&&!data.length)appendAdminEmpty(body,"No saved test results.",6);
-  data.forEach(result=>{
-    const row=document.createElement("tr");
-    const profile=result.speed_tester_profiles;
-    tableCell(row,profile?`${profile.display_name} · ${profile.email}`:result.user_id);
-    tableCell(row,displayTime(result.tested_at));
-    tableCell(row,`${displayNumber(result.ping_ms,0)} ms`);
-    tableCell(row,`${displayNumber(result.download_mbps,1)} Mbps`);
-    tableCell(row,result.upload_mbps==null?"—":`${displayNumber(result.upload_mbps,1)} Mbps`);
-    tableCell(row,result.mode);
-    body.appendChild(row);
-  });
-  adminHistoryOffset+=data.length;
-  $("moreHistory").hidden=data.length<ADMIN_PAGE_SIZE;
-}
-async function refreshAdminData(){
-  if(!isAdminUser)return;
-  setAdminMessage("Loading account and test data…");
-  try{
-    await Promise.all([loadAdminUsers(true),loadAdminHistory(true)]);
-    setAdminMessage("Showing all accounts and test results. Use the buttons to load additional records.");
-  }catch(error){
-    setAdminMessage(error&&error.message?error.message:"Could not load administrator data.",true);
-  }
-}
-async function syncSession(session){
-  const revision=++sessionRevision;
-  currentUser=session&&session.user?session.user:null;
-  isAdminUser=false;
-  historyRows=[];
-  $("adminPanel").hidden=true;
-  $("accountBtn").hidden=Boolean(currentUser);
-  $("accountLabel").hidden=!currentUser;
-  $("signOutBtn").hidden=!currentUser;
-  $("accountLabel").textContent=currentUser?currentUser.email||"Signed in":"";
+  $("historyPrivacy").textContent=message;
   renderHist();
-  if(!currentUser)return;
-  const{data,error}=await supabaseClient.rpc("is_speed_tester_admin");
-  if(revision!==sessionRevision)return;
-  if(error){
-    $("err").className="err";
-    $("err").textContent=`Signed in, but administrator status could not be checked: ${error.message}`;
-  }else{
-    isAdminUser=data===true;
-    $("adminPanel").hidden=!isAdminUser;
-  }
-  try{await loadHistory()}catch(loadError){reportAccountError(loadError)}
-  if(revision===sessionRevision&&isAdminUser)await refreshAdminData();
 }
-async function initializeAccounts(){
-  renderHist();
+async function initializeHistory(){
   if(!supabaseClient){
-    $("accountBtn").title=supabaseConfigError||"Account service is not configured";
+    if(supabaseConfigError)throw new Error(supabaseConfigError);
+    await loadHistory();
     return;
   }
   const{data,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
-  await syncSession(data.session);
-  supabaseClient.auth.onAuthStateChange((event,session)=>{
-    if(event==="PASSWORD_RECOVERY"){
-      $("authBackdrop").hidden=false;
-      showAuthView("recover");
-    }
-    setTimeout(()=>syncSession(session).catch(reportAccountError),0);
-  });
+  if(data.session&&data.session.user.is_anonymous){
+    anonymousUser=data.session.user;
+  }else{
+    const{data:authData,error:authError}=await supabaseClient.auth.signInAnonymously();
+    if(authError)throw authError;
+    anonymousUser=authData.user;
+  }
+  await loadHistory();
 }
-$("accountBtn").onclick=()=>openAuth();
-$("authClose").onclick=closeAuth;
-$("authBackdrop").addEventListener("click",event=>{if(event.target===$("authBackdrop"))closeAuth()});
-$("authModeToggle").onclick=()=>showAuthView($("registerForm").hidden?"register":"login");
-$("forgotPassword").onclick=()=>{
-  $("resetEmail").value=$("loginEmail").value;
-  openAuth("reset");
-};
-$("loginForm").addEventListener("submit",async event=>{
-  event.preventDefault();
-  if(!supabaseClient)return;
-  const button=$("loginForm").querySelector('[type="submit"]');
-  button.disabled=true;authMessage("Signing in…");
-  try{
-    const{error}=await supabaseClient.auth.signInWithPassword({
-      email:$("loginEmail").value.trim(),password:$("loginPassword").value
-    });
-    if(error)throw error;
-    closeAuth();$("loginForm").reset();
-  }catch(error){authMessage(error.message||"Sign-in failed.",true)}
-  finally{button.disabled=false}
-});
-$("registerForm").addEventListener("submit",async event=>{
-  event.preventDefault();
-  if(!supabaseClient)return;
-  const button=$("registerForm").querySelector('[type="submit"]');
-  button.disabled=true;authMessage("Creating your account…");
-  try{
-    const{data,error}=await supabaseClient.auth.signUp({
-      email:$("registerEmail").value.trim(),
-      password:$("registerPassword").value,
-      options:{
-        data:{display_name:$("registerName").value.trim()},
-        emailRedirectTo:location.origin+location.pathname
-      }
-    });
-    if(error)throw error;
-    $("registerForm").reset();
-    if(data.session)closeAuth();
-    else authMessage("Account created. Check your email to confirm it, then sign in.");
-  }catch(error){authMessage(error.message||"Account creation failed.",true)}
-  finally{button.disabled=false}
-});
-$("resetForm").addEventListener("submit",async event=>{
-  event.preventDefault();
-  if(!supabaseClient)return;
-  const button=$("resetForm").querySelector('[type="submit"]');
-  button.disabled=true;authMessage("Sending the reset link…");
-  try{
-    const{error}=await supabaseClient.auth.resetPasswordForEmail($("resetEmail").value.trim(),{
-      redirectTo:location.origin+location.pathname
-    });
-    if(error)throw error;
-    authMessage("If that address has an account, a password reset link will arrive by email.");
-  }catch(error){authMessage(error.message||"Could not send the reset link.",true)}
-  finally{button.disabled=false}
-});
-$("recoverForm").addEventListener("submit",async event=>{
-  event.preventDefault();
-  if(!supabaseClient)return;
-  const button=$("recoverForm").querySelector('[type="submit"]');
-  button.disabled=true;authMessage("Updating your password…");
-  try{
-    const{error}=await supabaseClient.auth.updateUser({password:$("recoverPassword").value});
-    if(error)throw error;
-    $("recoverForm").reset();closeAuth();
-    $("err").className="err info";$("err").textContent="Password updated.";
-  }catch(error){authMessage(error.message||"Could not update the password.",true)}
-  finally{button.disabled=false}
-});
-$("signOutBtn").onclick=async()=>{
-  if(!supabaseClient)return;
-  const{error}=await supabaseClient.auth.signOut();
-  if(error)reportAccountError(error);
-};
 $("clear").onclick=async()=>{
-  if(!supabaseClient||!currentUser){openAuth();return}
-  if(!confirm("Delete all test history saved to this account?"))return;
+  if(!confirm("Clear the test history saved in this browser?"))return;
   $("clear").disabled=true;
   try{
-    const{error}=await supabaseClient.from("speed_tester_history").delete().eq("user_id",currentUser.id);
-    if(error)throw error;
-    await loadHistory();
-  }catch(error){reportAccountError(error);$("clear").disabled=false}
+    if(supabaseClient){
+      if(!anonymousUser)throw new Error("Cloud history is unavailable, so no results were deleted.");
+      const{error}=await supabaseClient.from("speed_tester_history").delete().eq("user_id",anonymousUser.id);
+      if(error)throw error;
+      await loadHistory();
+    }else{
+      localStorage.removeItem("netpulse");
+      historyRows=[];
+      renderHist();
+    }
+  }catch(error){
+    reportHistoryError(error);
+    $("clear").disabled=historyRows.length===0;
+  }
 };
-$("moreUsers").onclick=()=>loadAdminUsers().catch(error=>setAdminMessage(error.message||"Could not load more accounts.",true));
-$("moreHistory").onclick=()=>loadAdminHistory().catch(error=>setAdminMessage(error.message||"Could not load more results.",true));
-initializeAccounts().catch(reportAccountError);
+initializeHistory().catch(reportHistoryError);
 
 function rate(down,ping){
   document.querySelectorAll("#rate div").forEach(d=>{

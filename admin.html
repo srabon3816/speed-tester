@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner dashboard · Speed Tester</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2c;--line:#25364b;--cyan:#69d5c2;--txt:#edf3fa;--dim:#91a1b5}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--txt);font:16px/1.5 Inter,"Segoe UI",Roboto,Arial,sans-serif}
+main{width:min(100% - 32px,1000px);margin:32px auto}
+a{color:var(--cyan)}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+h1{font-size:clamp(24px,4vw,34px);margin:0 0 8px}
+h2{font-size:18px;margin:0 0 16px}
+p{color:var(--dim)}
+.panel{margin-top:20px;padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+form{display:grid;gap:12px;max-width:420px}
+label{display:grid;gap:5px;color:var(--dim);font-size:14px}
+input{width:100%;padding:11px;border:1px solid var(--line);border-radius:7px;background:#0b1220;color:var(--txt);font:inherit}
+input:focus{outline:2px solid var(--cyan);outline-offset:1px}
+button{padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#172437;color:var(--txt);font:600 14px Inter,"Segoe UI",sans-serif;cursor:pointer}
+button:hover{border-color:var(--cyan)}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.primary{background:var(--cyan);border-color:var(--cyan);color:#08231f}
+.links{display:flex;gap:14px;margin-top:12px}
+.links button{padding:4px 0;border:0;background:transparent;color:var(--cyan);text-decoration:underline}
+.message{min-height:24px;color:var(--dim)}
+.message.error{color:#ff9aa8}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:18px 0}
+.scroll{overflow-x:auto}
+table{width:100%;min-width:720px;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+@media(max-width:600px){main{margin:20px auto}.panel{padding:15px}header{align-items:flex-start}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a href="./">Back to Speed Tester</a>
+    <button id="signOut" type="button" hidden>Sign out</button>
+  </header>
+  <h1>Owner dashboard</h1>
+  <p>This separate page is for the site owner. The speed test itself never asks visitors to sign in.</p>
+
+  <section class="panel" id="authPanel">
+    <h2 id="authTitle">Owner sign in</h2>
+    <form id="loginForm">
+      <label>Email<input id="loginEmail" type="email" autocomplete="username" required maxlength="254"></label>
+      <label>Password<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">Sign in</button>
+    </form>
+    <form id="registerForm" hidden>
+      <label>Owner email<input id="registerEmail" type="email" autocomplete="email" required maxlength="254"></label>
+      <label>Password<input id="registerPassword" type="password" autocomplete="new-password" required minlength="8"></label>
+      <button class="primary" type="submit">Create owner account</button>
+    </form>
+    <div class="links"><button id="toggleForm" type="button">Create owner account</button></div>
+    <p class="message" id="message" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" id="resultsPanel" hidden>
+    <div class="toolbar">
+      <div>
+        <h2>All saved test results</h2>
+        <p id="ownerLabel"></p>
+      </div>
+      <button id="refresh" type="button">Refresh</button>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Anonymous browser ID</th><th>Time</th><th>Ping</th><th>Jitter</th><th>Download</th><th>Upload</th><th>Mode</th></tr></thead>
+        <tbody id="results"></tbody>
+      </table>
+    </div>
+    <button id="loadMore" type="button" hidden>Load more results</button>
+  </section>
+</main>
+<script src="supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+<script>
+const $=id=>document.getElementById(id);
+const config=window.SPEED_TEST_CONFIG||{};
+let client=null,ownerId=null,resultOffset=0;
+const pageSize=100;
+if(window.supabase&&config.supabaseUrl&&config.supabaseAnonKey){
+  try{
+    client=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{
+      auth:{storageKey:"speed-tester-admin-auth"}
+    });
+  }catch(error){showMessage(error.message||"Invalid Supabase configuration.",true)}
+}
+function showMessage(text,isError=false){
+  $("message").textContent=text||"";
+  $("message").classList.toggle("error",Boolean(isError));
+}
+function setFormMode(register){
+  $("loginForm").hidden=register;
+  $("registerForm").hidden=!register;
+  $("authTitle").textContent=register?"Create owner account":"Owner sign in";
+  $("toggleForm").textContent=register?"Already registered? Sign in":"Create owner account";
+  showMessage("");
+}
+function addCell(row,value){
+  const cell=document.createElement("td");
+  cell.textContent=value==null?"—":String(value);
+  row.appendChild(cell);
+}
+function formatTime(value){
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?"—":date.toLocaleString();
+}
+function formatMetric(value,digits,unit){
+  const number=Number(value);
+  return Number.isFinite(number)?`${number.toFixed(digits)} ${unit}`:"—";
+}
+async function loadResults(reset=false){
+  if(!ownerId)return;
+  const body=$("results");
+  if(reset){resultOffset=0;body.replaceChildren()}
+  const{data,error}=await client.from("speed_tester_history")
+    .select("id,user_id,tested_at,ping_ms,jitter_ms,download_mbps,upload_mbps,mode")
+    .order("tested_at",{ascending:false})
+    .range(resultOffset,resultOffset+pageSize-1);
+  if(error)throw error;
+  if(reset&&!data.length){
+    const row=document.createElement("tr"),cell=document.createElement("td");
+    cell.colSpan=7;cell.textContent="No saved test results yet.";row.appendChild(cell);body.appendChild(row);
+  }
+  data.forEach(result=>{
+    const row=document.createElement("tr");
+    addCell(row,result.user_id);
+    addCell(row,formatTime(result.tested_at));
+    addCell(row,formatMetric(result.ping_ms,0,"ms"));
+    addCell(row,formatMetric(result.jitter_ms,1,"ms"));
+    addCell(row,formatMetric(result.download_mbps,1,"Mbps"));
+    addCell(row,result.upload_mbps==null?"—":formatMetric(result.upload_mbps,1,"Mbps"));
+    addCell(row,result.mode);
+    body.appendChild(row);
+  });
+  resultOffset+=data.length;
+  $("loadMore").hidden=data.length<pageSize;
+}
+async function verifyOwner(user){
+  if(!user||user.is_anonymous){
+    $("resultsPanel").hidden=true;
+    $("authPanel").hidden=false;
+    $("signOut").hidden=true;
+    ownerId=null;
+    return;
+  }
+  const{data,error}=await client.rpc("is_speed_tester_admin");
+  if(error)throw error;
+  if(data!==true){
+    await client.auth.signOut({scope:"local"});
+    ownerId=null;
+    $("resultsPanel").hidden=true;
+    $("authPanel").hidden=false;
+    $("signOut").hidden=true;
+    showMessage("This account is not an administrator. Add the owner account to speed_tester_admins using the setup guide.",true);
+    return;
+  }
+  ownerId=user.id;
+  $("authPanel").hidden=true;
+  $("resultsPanel").hidden=false;
+  $("signOut").hidden=false;
+  $("ownerLabel").textContent=`Signed in as ${user.email||"site owner"}`;
+  await loadResults(true);
+}
+$("toggleForm").onclick=()=>setFormMode($("registerForm").hidden);
+$("loginForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!client){showMessage("Set the Supabase project URL and public key in supabase-config.js first.",true);return}
+  const button=$("loginForm").querySelector('[type="submit"]');
+  button.disabled=true;showMessage("Signing in…");
+  try{
+    const{data,error}=await client.auth.signInWithPassword({
+      email:$("loginEmail").value.trim(),password:$("loginPassword").value
+    });
+    if(error)throw error;
+    await verifyOwner(data.user);
+  }catch(error){showMessage(error.message||"Owner sign-in failed.",true)}
+  finally{button.disabled=false}
+});
+$("registerForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!client){showMessage("Set the Supabase project URL and public key in supabase-config.js first.",true);return}
+  const button=$("registerForm").querySelector('[type="submit"]');
+  button.disabled=true;showMessage("Creating the owner account…");
+  try{
+    const{data,error}=await client.auth.signUp({
+      email:$("registerEmail").value.trim(),
+      password:$("registerPassword").value,
+      options:{emailRedirectTo:location.origin+location.pathname}
+    });
+    if(error)throw error;
+    if(data.session)await verifyOwner(data.user);
+    else showMessage("Check the email to confirm the account, then add its email to the administrator table in Supabase.");
+  }catch(error){showMessage(error.message||"Account creation failed.",true)}
+  finally{button.disabled=false}
+});
+$("signOut").onclick=async()=>{
+  if(!client)return;
+  const{error}=await client.auth.signOut({scope:"local"});
+  if(error)showMessage(error.message||"Sign-out failed.",true);
+  else location.reload();
+};
+$("refresh").onclick=()=>loadResults(true).catch(error=>showMessage(error.message||"Could not load results.",true));
+$("loadMore").onclick=()=>loadResults().catch(error=>showMessage(error.message||"Could not load more results.",true));
+async function initialize(){
+  if(!client){
+    showMessage("Owner dashboard is not configured. Follow SUPABASE_SETUP.md to connect the free database.",true);
+    $("loginForm").querySelectorAll("input,button").forEach(control=>control.disabled=true);
+    $("registerForm").querySelectorAll("input,button").forEach(control=>control.disabled=true);
+    $("toggleForm").disabled=true;
+    return;
+  }
+  const{data,error}=await client.auth.getSession();
+  if(error)throw error;
+  if(data.session)await verifyOwner(data.session.user);
+}
+initialize().catch(error=>showMessage(error.message||"Could not initialize the owner dashboard.",true));
+</script>
+</body>
+</html>

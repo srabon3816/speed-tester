@@ -17,15 +17,14 @@ and upload speed. Internet tests use Cloudflare's public speed test servers.
 Local mode measures the connection between the device and the computer running
 the server.
 
-## Accounts and saved history
+## History and owner dashboard
 
-The site can use Supabase Auth and PostgreSQL to save test results to signed-in
-accounts. Row-level security lets each user access only their own profile and
-history; the site administrator can view all profiles and results. Signed-out
-tests are not saved.
+Visitors do not need an account or login. Without cloud configuration, history
+stays in that browser. With Supabase configured, each browser gets a private
+anonymous identity; database row-level security keeps its history separate from
+other browsers. The owner can view all cloud results at `admin.html`, which has
+its own protected owner sign-in. Visitor names and emails are not collected.
 
-Set up the free Supabase project by following
-[SUPABASE_SETUP.md](./SUPABASE_SETUP.md). Until a project URL and public
-publishable/anon key are added to `supabase-config.js`, account features remain
-unavailable, but speed tests still work. Never put a Supabase service-role or
-secret key in the website or repository.
+Follow [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) to enable the free cloud
+database, or leave `supabase-config.js` empty to keep history browser-only.
+Never put a Supabase service-role or secret key in the website or repository.

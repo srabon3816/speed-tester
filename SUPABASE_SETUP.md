@@ -1,9 +1,10 @@
-# Private accounts and saved test history
+# Private test history and owner dashboard
 
-The site uses Supabase Auth and PostgreSQL. Database row-level security (RLS)
-limits regular accounts to their own profile and test history. An administrator
-can see all profiles and test records. The website does not use a service-role
-key; never put a Supabase secret key in this repository or in the browser.
+Visitors do not sign in. Supabase creates a private anonymous identity for each
+browser, and PostgreSQL row-level security (RLS) limits it to that browser's
+test history. Only the separately authenticated site owner can view all cloud
+results. The site does not collect visitor names or email addresses and does
+not use a service-role key.
 
 ## Free setup
 
@@ -21,12 +22,15 @@ key; never put a Supabase secret key in this repository or in the browser.
 
    The publishable/anon key is intended for browser use. Do not use a
    `service_role` or secret key.
-4. In Authentication > URL Configuration, set the site URL to
-   `https://srabon3816.github.io/speed-tester/` and add that same URL to the
-   redirect allow list.
-5. Register your account on the site and confirm the email.
-6. In the SQL Editor, promote that account to administrator by replacing the
-   email below with your registered email, then running the query:
+4. In Authentication settings, enable anonymous sign-ins.
+5. In Authentication > URL Configuration, set the site URL to
+   `https://srabon3816.github.io/speed-tester/` and add both the site URL and
+   `https://srabon3816.github.io/speed-tester/admin.html` to the redirect allow
+   list.
+6. Open `https://srabon3816.github.io/speed-tester/admin.html`, create the
+   owner account, and confirm its email.
+7. In the SQL Editor, promote that owner account by replacing the email below
+   with the registered email, then running the query:
 
    ```sql
    insert into public.speed_tester_admins (user_id)
@@ -36,19 +40,18 @@ key; never put a Supabase secret key in this repository or in the browser.
    on conflict (user_id) do nothing;
    ```
 
-   Sign out and back in (or refresh the page) to load the administrator view.
+   Sign in again on `admin.html` to see the owner dashboard.
 
-The SQL editor is the only supported way to grant the administrator role.
-There is no public admin signup code, and browser users cannot edit the
-administrator table.
+The SQL editor is the only way to grant the administrator role. Public test
+visitors cannot edit the administrator table or see other browser histories.
 
 ## Data and free-plan limits
 
-Registered users can read and clear their own saved test history. The site
-administrator can read all registered names, email addresses, and test results.
-Visitors who are not signed in can still run tests, but their results are not
-saved to an account. Old browser-only history is not automatically imported,
-because it cannot be reliably attributed to a particular account.
+When cloud storage is configured, each browser can read and clear only its own
+test history. The owner dashboard can read all cloud results and their
+anonymous browser IDs. Clearing browser site data makes that browser's cloud
+history inaccessible to the visitor, although the owner can still see the
+stored records. Existing browser-only history is not automatically uploaded.
 
 Supabase's Free plan is $0, but projects may pause after a week of inactivity,
 have limited email delivery, and do not include downloadable database backups.
