@@ -411,7 +411,7 @@ function setMode(m){
 }
 $("mode").onclick=e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.m)};
 if(/^https?:$/.test(location.protocol)){
-  fetch(location.origin+"/",{method:"HEAD",cache:"no-store"})
+  fetch(location.href,{method:"HEAD",cache:"no-store"})
     .then(r=>{if(r.headers.get("X-Speed-Test-Server")==="local")$("mode").hidden=false})
     .catch(()=>{});
 }
